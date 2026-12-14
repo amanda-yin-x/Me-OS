@@ -1,0 +1,145 @@
+{
+  "$defs": {
+    "AttachmentInput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "type": {
+          "default": "application/octet-stream",
+          "title": "Type",
+          "type": "string"
+        },
+        "size": {
+          "anyOf": [
+            {
+              "maximum": 26214400,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Size"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "AttachmentInput",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "capture_id": {
+      "title": "Capture Id",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "kind_hint": {
+      "default": "note",
+      "enum": [
+        "paper",
+        "repo",
+        "opportunity",
+        "product",
+        "idea",
+        "note"
+      ],
+      "title": "Kind Hint",
+      "type": "string"
+    },
+    "original_text": {
+      "default": "",
+      "maxLength": 500000,
+      "title": "Original Text",
+      "type": "string"
+    },
+    "urls": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 100,
+      "title": "Urls",
+      "type": "array"
+    },
+    "user_note": {
+      "default": "",
+      "maxLength": 100000,
+      "title": "User Note",
+      "type": "string"
+    },
+    "capture_instruction": {
+      "default": "",
+      "maxLength": 100000,
+      "title": "Capture Instruction",
+      "type": "string"
+    },
+    "attachments": {
+      "items": {
+        "$ref": "#/$defs/AttachmentInput"
+      },
+      "maxItems": 20,
+      "title": "Attachments",
+      "type": "array"
+    },
+    "parent_capture_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent Capture Id"
+    },
+    "input_method": {
+      "default": "share",
+      "enum": [
+        "share",
+        "dictation",
+        "typed",
+        "recording",
+        "api"
+      ],
+      "title": "Input Method",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "capture_id",
+    "created_at"
+  ],
+  "title": "CaptureInput",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Version 1 capture envelope. Additional semantic validation enforces safe paths, ID format, timezone, HTTP(S) URLs and a nonempty capture. Attachment size/SHA may be omitted by Shortcuts; Mac computes and persists both."
+}

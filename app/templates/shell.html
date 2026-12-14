@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1e493d"><meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="description" content="A private workspace for questions, small experiments, and what you learn.">
+  <title>Amanda · Career workspace</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="app-layout">
+  <aside class="sidebar">
+    <a href="/" class="brand" aria-label="Amanda workspace home"><span class="brand-mark">a<span>·</span></span><span>Amanda<small>CAREER WORKSPACE</small></span></a>
+    <nav aria-label="Main navigation">
+      <a href="/" data-nav="today"><span aria-hidden="true">◉</span> Today</a>
+      <a href="/library" data-nav="library"><span aria-hidden="true">▤</span> Library</a>
+      <a href="/projects" data-nav="projects"><span aria-hidden="true">◇</span> Projects</a>
+    </nav>
+    <div class="sidebar-bottom"><p>A place to make sense<br>of what comes next.</p><a href="/settings" data-nav="settings">Profile & settings</a><span class="local-caption">PRIVATE · ON YOUR MAC</span></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><span id="breadcrumb">Your workspace</span><div class="top-actions"><span id="service-status" class="service-status">Connecting…</span><button type="button" class="primary compact" data-action="capture">＋ Save something</button></div></header>
+    <main id="main" tabindex="-1"><div class="loading" role="status">Opening your workspace…</div></main>
+    <footer>Keep the question. Try something small. Leave a trace.</footer>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="dialog"><div class="dialog-heading"><h2 id="dialog-title"></h2><button class="icon-button" id="dialog-close" type="button" aria-label="Close dialog">×</button></div><div id="dialog-body"></div></dialog>
+</body></html>

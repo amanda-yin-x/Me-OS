@@ -1,0 +1,11 @@
+{
+  "ghcr.io/karakeep-app/karakeep:0.35.0": [
+    "ghcr.io/karakeep-app/karakeep@sha256:6f7d32ef296ddf1fc7c67ff56b8a201b7006a6a47b92b202afee1338841b353d"
+  ],
+  "ghcr.io/karakeep-app/karakeep-chrome:release": [
+    "ghcr.io/karakeep-app/karakeep-chrome@sha256:4f23c2630fbcea09c4a8a5272490855f2dd25686017ab379fbec78615782782d"
+  ],
+  "getmeili/meilisearch:v1.55.0": [
+    "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c"
+  ]
+}

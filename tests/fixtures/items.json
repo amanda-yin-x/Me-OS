@@ -1,0 +1,8 @@
+[
+  {"kind":"paper","title":"SYNTHETIC · Evaluation harness abstract","original_text":"SYNTHETIC ABSTRACT: A harness coordinates inputs, model execution, and scoring. This paragraph does not establish general safety.\n我想弄清 evaluation 和 training 的区别。","user_note":"Only an abstract; no full-paper claim."},
+  {"kind":"opportunity","title":"SYNTHETIC · Fellowship lead","original_url":"https://example.org/fellowship?round=2&track=safety","original_text":"SYNTHETIC posted opportunity: fellowship in AI evals. 不是已核验可申请；资助和资格未知。","capture_instruction":"放进 AI safety 机会，先别设任务","user_note":"Keep funding unknown; ask organizer later."},
+  {"kind":"repo","title":"SYNTHETIC · Repository idea","original_text":"SYNTHETIC README excerpt: the runner takes input cases and emits scores. License, maintenance and install instructions have not been checked.","user_note":"Can I draw the data flow first?"},
+  {"kind":"product","title":"SYNTHETIC · Product hypothesis","original_text":"SYNTHETIC IDEA: A tool for comparing evaluation traces. 这只是想法，不是用户验证；目前没有收入数据。","capture_instruction":"先别设任务"},
+  {"kind":"idea","title":"SYNTHETIC · Voice transcription","original_text":"SYNTHETIC 听写：先花 15 分钟理解 harness，不要训练模型。\nKeep the negation and 20% as spoken transcription.","capture_instruction":"放进创业，先别设任务"},
+  {"kind":"note","title":"SYNTHETIC · Inaccessible source","original_url":"https://example.invalid/login-required","original_text":"SYNTHETIC user note only: I could not access the article. 不要假装读过。"}
+]
