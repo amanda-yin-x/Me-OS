@@ -15,6 +15,8 @@ Inspect `data/inbox-status.json` for imported/duplicate counts, missing attachme
 
 ## Private Safari access
 
+Use the same private address for the website, Safari Home Screen app and native SwiftUI app. [Installation, Apple signing and cross-device checks](../ios/README.md) are documented separately. No physical device has been verified.
+
 The app binds only to loopback by default. `localhost` on iPhone means the iPhone, not your Mac. The morning handoff only lists an actual private URL if one was produced and verified. None is fabricated here.
 
 1. Signed Tailscale **1.104.7** has been installed and opened at `/Applications/Tailscale.app` on the Mac. Complete its sign-in and approve the macOS VPN/network-extension prompt yourself. Install/open Tailscale on iPhone and sign into the same private tailnet. No sign-in, VPN approval or device access was fabricated; these remain human-only steps.

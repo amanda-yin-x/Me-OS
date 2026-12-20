@@ -17,9 +17,9 @@ def get_record(s,id,type=None):
 def sync_links(s,r):
     s.flush(); s.execute(delete(Link).where(Link.owner_id==r.id))
     refs={}
-    for key in ('project_id','item_id','thread_id','action_id','source_version_id','parent_item_id'):
+    for key in ('project_id','item_id','thread_id','action_id','source_version_id','parent_item_id','discovery_lead_id','lead_id','experiment_id','replaces_id','session_id','unit_id','attachment_id'):
         if r.data.get(key):refs[key]=[r.data[key]]
-    for key in ('project_ids','item_ids','selected_record_ids'):
+    for key in ('project_ids','item_ids','selected_record_ids','initial_ids'):
         if r.data.get(key): refs[key]=r.data[key]
     for key,ids in refs.items():
         for target in set(ids):
@@ -63,9 +63,13 @@ def normalized_url(url):
 
 def create_item(s,data,idempotency_key=None):
     data=dict(data);original=data.get('original_text','');url=data.get('original_url') or ''
+    h=digest(data)
     if not isinstance(original,str) or len(original.encode('utf-8'))>2_000_000:raise ValueError('Original text must be UTF-8 text up to 2 MB')
+    from app.services.url_capture import urls_for_item,ensure_targets
+    captured_urls,urls_truncated=urls_for_item(data)
+    if not url and captured_urls:url=captured_urls[0]
     if not original and not url and not data.get('attachments') and not data.get('allow_empty'):raise ValueError('Provide text, URL, or attachment')
-    norm=normalized_url(url);h=digest(data)
+    norm=normalized_url(url)
     if idempotency_key:
         old=s.get(Idempotency,'item:'+idempotency_key)
         if old:
@@ -74,6 +78,7 @@ def create_item(s,data,idempotency_key=None):
     kind=data.get('kind','note')
     if kind not in KINDS:raise ValueError('Unsupported item kind')
     data={**data,'kind':kind,'original_text':original,'original_url':url,'normalized_url':norm,'content_hash':digest(original),'captured_at':data.get('captured_at',utcnow()),'title':data.get('title') or (original[:90] if original else url or 'Attachment capture'),'user_note':data.get('user_note',''),'capture_instruction':data.get('capture_instruction',''),'content_coverage':data.get('content_coverage') or ('user_provided_excerpt' if original else 'unavailable'),'processing_state':'queued' if url or settings.llm_mode=='ollama' else 'ai_disabled','project_ids':data.get('project_ids',[]),'revision':1}
+    data['urls']=data.get('urls',captured_urls);data['urls_truncated']=urls_truncated
     instruction=data.get('capture_instruction','')
     matched=[]
     for project in s.scalars(select(Record).where(Record.type=='project')).all():
@@ -84,7 +89,7 @@ def create_item(s,data,idempotency_key=None):
     data['filing_state']='matched_explicit_project' if matched else 'instruction_saved_for_review' if instruction else 'no_instruction'
     r=create_record(s,'item',data)
     if original:add_source(s,r.id,original,data['content_coverage'],url or None)
-    if url:enqueue(s,'retrieve',{'item_id':r.id},f'retrieve:{r.id}:{h}:{PROMPT_VERSION}')
+    if url:ensure_targets(s,r,queue=True)
     elif settings.llm_mode=='ollama':enqueue(s,'classify',{'item_id':r.id},f'classify:{r.id}:{h}:{PROMPT_VERSION}')
     if idempotency_key:s.add(Idempotency(key='item:'+idempotency_key,input_hash=h,record_id=r.id))
     return r

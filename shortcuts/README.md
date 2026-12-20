@@ -1,5 +1,7 @@
 # iPhone capture shortcuts — exact construction recipe
 
+For foreground one-action link/text submission with a revocable HTTPS credential, use [Quick capture](../docs/QUICK_CAPTURE.md) and the signed-in `/capture/setup` page. The iCloud recipes below remain the file-sharing and delayed Mac-import path.
+
 Status: receiving protocol and importer are implemented. These recipes require installation and verification on your iPhone. There is no fabricated download link or unsigned file presented as installable. Native action names below are English; iOS may localize them. Daily entry points are **存入我的库** and **语音记一笔**. You may duplicate the common save block between them.
 
 The transport is iCloud Drive, not a live API call. On both devices use the same Apple Account with iCloud Drive enabled. In Files create `iCloud Drive/Shortcuts/CareerInbox`. On Mac select that actual folder for `CAPTURE_INBOX_DIR`; keep the database and capture archive in local `data/`. See [phone setup](../docs/PHONE_SETUP.md).

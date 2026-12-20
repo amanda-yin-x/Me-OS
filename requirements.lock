@@ -18,8 +18,10 @@ MarkupSafe==3.0.4
 packaging==26.3
 playwright==1.65.2
 pluggy==1.7.0
-pydantic==2.14.3
+psycopg-binary==3.3.10
+psycopg==3.3.10
 pydantic-settings==2.15.0
+pydantic==2.14.3
 pydantic_core==2.50.4
 Pygments==2.21.0
 pytest==9.2.0

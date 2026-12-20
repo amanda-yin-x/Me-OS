@@ -24,6 +24,7 @@ def main():
                 browser=pw.chromium.launch(executable_path='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless=True)
                 page=browser.new_page(viewport={'width':390,'height':844});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 page.goto(base+'/projects/'+report['drafts'][0]['project_id'])
+                page.locator('.project-section summary').filter(has_text='Drafts').click()
                 for draft in report['drafts']:
                     page.locator('[data-action="edit-draft"][data-id="'+draft['id']+'"]').click()
                     expect(page.get_by_label('Editable draft',exact=True)).to_have_value(draft['body'])

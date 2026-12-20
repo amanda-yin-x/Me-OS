@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: me-os-workspace
+    runtime: python
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: pip install -r requirements.lock
+    startCommand: ./scripts/start_hosted.sh
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.12"
+      - key: HOSTED
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: APP_USERNAME
+        sync: false
+      - key: APP_PASSWORD
+        generateValue: true
+      - key: APP_AUTH_DISABLED
+        value: "false"
+      - key: LLM_MODE
+        value: disabled
+      - key: CAPTURE_INBOX_DIR
+        value: ""
+      - key: DATA_DIR
+        value: /tmp/me-os
+      - key: CAPTURE_ARCHIVE_DIR
+        value: /tmp/me-os/captures

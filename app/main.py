@@ -12,11 +12,11 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy import select,text,func
 from sqlalchemy.exc import IntegrityError
 from app.config import settings
-from app.db import SessionLocal,init_db
-from app.models import Record,Revision,Receipt,Job,utcnow,uid
+from app.db import SessionLocal,init_db,begin_write,postgres,store_original,search_ids
+from app.models import Record,Revision,Receipt,Job,FileBlob,utcnow,uid
 from app.schemas import *
 from app.services.core import *
-from app.services.jobs import job_dict,answer_context
+from app.services.jobs import job_dict,answer_context,check_thread_scope
 
 security=HTTPBasic(auto_error=False)
 def password():
@@ -29,7 +29,9 @@ def password():
             with os.fdopen(fd,'w') as f:f.write(secrets.token_urlsafe(24))
         except FileExistsError:pass
     return p.read_text().strip()
-def authenticate(credentials:HTTPBasicCredentials|None=Depends(security)):
+def authenticate(request:Request,credentials:HTTPBasicCredentials|None=Depends(security)):
+    if request.method=='GET' and request.url.path=='/healthz':return
+    if request.method=='POST' and request.url.path=='/api/inbox':return  # scoped Bearer check in quick_capture
     if settings.app_auth_disabled:return
     if not credentials or not hmac.compare_digest(credentials.username.encode(),settings.app_username.encode()) or not hmac.compare_digest(credentials.password.encode(),password().encode()):raise HTTPException(401,'Authentication required',headers={'WWW-Authenticate':'Basic realm="Amanda Workspace"'})
 @asynccontextmanager
@@ -37,8 +39,13 @@ async def lifespan(app):
     init_db()
     if not settings.app_auth_disabled:password()
     with SessionLocal.begin() as s:profile(s)
-    yield
-app=FastAPI(title='Amanda · Career Workspace',version='0.2.0',lifespan=lifespan,dependencies=[Depends(authenticate)])
+    if settings.hosted:
+        from app.services.runtime import hosted_runner
+        with hosted_runner():
+            yield
+    else:
+        yield
+app=FastAPI(title='Amanda · Career Workspace',version='0.3.0',docs_url=None if settings.hosted else '/docs',redoc_url=None if settings.hosted else '/redoc',openapi_url=None if settings.hosted else '/openapi.json',lifespan=lifespan,dependencies=[Depends(authenticate)])
 app.mount('/static',StaticFiles(directory=Path(__file__).parent/'static'),name='static')
 templates=Jinja2Templates(directory=Path(__file__).parent/'templates')
 @app.middleware('http')
@@ -51,6 +58,9 @@ async def guard(request,call_next):
         if length and not length.isdigit():return JSONResponse({'error':{'code':'invalid_input','message':'Content-Length must be a nonnegative integer'}},status_code=400)
         if length and int(length)>27_000_000:return JSONResponse({'error':{'code':'too_large','message':'Request too large'}},status_code=413)
     response=await call_next(request)
+    if settings.hosted and request.method in ('POST','PATCH','PUT') and response.status_code<300:
+        from app.services.runtime import wake
+        wake.set()
     response.headers['X-Content-Type-Options']='nosniff';response.headers['Referrer-Policy']='no-referrer';response.headers['X-Frame-Options']='DENY';response.headers['Cache-Control']='no-store'
     return response
 @app.exception_handler(HTTPException)
@@ -68,8 +78,16 @@ async def internal(request,exc):return JSONResponse({'error':{'code':'internal',
 
 def db(request:Request):
     with SessionLocal.begin() as s:
-        if request.method not in ('GET','HEAD','OPTIONS'):s.execute(text('BEGIN IMMEDIATE'))
+        if request.method not in ('GET','HEAD','OPTIONS'):begin_write(s)
         yield s
+
+@app.get('/healthz')
+def health():
+    return {'status':'ok'}
+
+from app.services import deadlines, discovery, evidence, planning, quick_capture, review, transcription
+for service in (deadlines, discovery, evidence, planning, quick_capture, review, transcription):
+    app.include_router(service.router(db))
 
 def ensure_refs(s,data):
     for k,t in [('project_id','project'),('item_id','item'),('thread_id','thread'),('action_id','action')]:
@@ -101,7 +119,7 @@ def status(s=Depends(db,scope='function')):
             inbox=json.loads(status_path.read_text(encoding='utf-8'))
             if not isinstance(inbox,dict):inbox={'error':'Importer status is not readable; next scan will refresh it'}
         except (OSError,ValueError):inbox={'error':'Importer status is not readable; next scan will refresh it'}
-    return {'llm_mode':settings.llm_mode,'model':settings.ollama_model,'inbox_configured':bool(settings.capture_inbox_dir),'inbox':inbox,'karakeep_configured':bool(settings.karakeep_base_url and settings.karakeep_api_key),'jobs':jobs}
+    return {'hosted':settings.hosted,'llm_mode':settings.llm_mode,'model':settings.ollama_model,'inbox_configured':bool(settings.capture_inbox_dir),'inbox':inbox,'karakeep_configured':bool(settings.karakeep_base_url and settings.karakeep_api_key),'jobs':jobs}
 @app.get('/api/profile')
 def get_profile(s=Depends(db,scope='function')):return record_dict(profile(s))
 @app.patch('/api/profile')
@@ -146,13 +164,14 @@ def list_items(q:str='',kind:str='',page:int=1,page_size:int=24,s=Depends(db,sco
         tokens=re.findall(r'\w+',q)
         ids=set()
         if tokens:
-            term=' AND '.join('"'+x.replace('"','""')+'"' for x in tokens)
-            ids={x[0] for x in s.execute(text('SELECT id FROM item_fts WHERE item_fts MATCH :q'),{'q':term})}
+            ids=search_ids(s,tokens)
         rows=[r for r in rows if r['id'] in ids or q.casefold() in json.dumps(r,ensure_ascii=False).casefold()]
     return {'items':rows[(page-1)*page_size:page*page_size],'total':len(rows),'page':page,'page_size':page_size}
 @app.get('/api/items/{id}')
 def get_item(id:str,s=Depends(db,scope='function')):
     item=record_dict(get_record(s,id,'item'))
+    from app.services.url_capture import public_targets
+    item['url_sources']=public_targets(s,id)
     threads=related(s,'thread','item_ids',id)
     return {**item,'source_versions':related(s,'source','item_id',id),'attachments':related(s,'attachment','item_id',id),'threads':threads,'actions':related(s,'action','item_id',id),'outcomes':related(s,'outcome','item_id',id),'revisions':revisions(id,s),'jobs':[job_dict(j) for j in s.scalars(select(Job)).all() if j.payload.get('item_id')==id]}
 @app.patch('/api/items/{id}')
@@ -173,8 +192,15 @@ def patch_item(id:str,data:ItemPatch,s=Depends(db,scope='function')):
 @app.post('/api/items/{id}/retry')
 def retry_item(id:str,s=Depends(db,scope='function')):
     item=get_record(s,id,'item');kind='retrieve' if item.data.get('original_url') else 'classify'
+    if kind=='retrieve':
+        from app.services.url_capture import retry_target
+        return job_dict(retry_target(s,item))
     if kind=='classify' and settings.llm_mode=='disabled':raise ValueError('AI is disabled; configure Ollama before retrying')
     j=enqueue(s,kind,{'item_id':id},f'{kind}:{id}:{uid()}:{PROMPT_VERSION}');update_record(s,item,{'processing_state':'queued'});return job_dict(j)
+@app.post('/api/items/{id}/urls/{url_id}/retry')
+def retry_item_url(id:str,url_id:str,s=Depends(db,scope='function')):
+    from app.services.url_capture import retry_target
+    return job_dict(retry_target(s,get_record(s,id,'item'),url_id))
 @app.post('/api/items/{id}/attachments')
 async def upload(id:str,file:UploadFile=File(...),s=Depends(db,scope='function')):
     from app.services.captures import ALLOWED_SUFFIXES
@@ -188,24 +214,40 @@ async def upload(id:str,file:UploadFile=File(...),s=Depends(db,scope='function')
     if existing:return existing
     attachment_id=uid();relative=Path('attachments')/id/(attachment_id+Path(filename).suffix.lower())
     path=settings.data_dir/relative
-    from app.services.captures import _immutable_write
-    _immutable_write(path,raw)
+    store_original(s,path,raw)
     r=create_record(s,'attachment',{'item_id':id,'path':str(relative),'filename':filename,'mime':mime,'size':len(raw),'sha256':sha,'parse_state':'saved_unparsed'})
     return record_dict(r)
 @app.get('/api/attachments/{id}')
 def attachment(id:str,s=Depends(db,scope='function')):
     r=get_record(s,id,'attachment');path=(settings.data_dir/r.data['path']).resolve()
+    if postgres:
+        from urllib.parse import quote
+        blob=s.get(FileBlob,r.data['path'])
+        if blob is None:raise ValueError('Attachment not available')
+        return Response(blob.contents,media_type='application/octet-stream',headers={
+            'Content-Disposition': "attachment; filename*=UTF-8''"+quote(r.data['filename'],safe='')})
     if not path.is_relative_to(settings.data_dir.resolve()) or not path.is_file():raise ValueError('Attachment not available locally')
     return FileResponse(path,media_type=r.data['mime'],filename=r.data['filename'])
 @app.post('/api/captures')
-async def capture(request:Request,s=Depends(db,scope='function')):
+async def capture(request:Request):
+    import asyncio
+    from starlette.concurrency import run_in_threadpool
     from app.services.captures import ingest_capture
-    raw=await request.body()
-    if len(raw)>2_000_000:raise ValueError('Capture JSON exceeds 2 MB')
+    buffer=bytearray()
+    try:
+        async with asyncio.timeout(30):
+            async for chunk in request.stream():
+                if len(buffer)+len(chunk)>2_000_000:raise ValueError('Capture JSON exceeds 2 MB')
+                buffer.extend(chunk)
+    except TimeoutError:raise HTTPException(408,'Capture upload timed out. Retry the original package.')
+    raw=bytes(buffer)
     try:payload=json.loads(raw)
-    except Exception:raise ValueError('Malformed capture JSON')
-    result=ingest_capture(s,payload,source_transport='api',raw_bytes=raw)
-    s.commit();return result
+    except (ValueError,UnicodeDecodeError):raise ValueError('Malformed capture JSON')
+    def save_capture():
+        with SessionLocal.begin() as s:
+            begin_write(s)
+            return ingest_capture(s,payload,source_transport='api',raw_bytes=raw)
+    return await run_in_threadpool(save_capture)
 @app.get('/api/captures/{id}')
 def get_capture(id:str,s=Depends(db,scope='function')):
     from app.services.captures import receipt_dict
@@ -220,7 +262,7 @@ def list_threads(s=Depends(db,scope='function')):
 @app.post('/api/threads')
 def new_thread(data:ThreadInput,s=Depends(db,scope='function')):
     d=data.model_dump();ensure_refs(s,d)
-    for id in d['item_ids']:get_record(s,id,'item')
+    evidence.validate_project_records(s,d['project_id'],d['item_ids'],('item',),allow_unassigned_items=True)
     return record_dict(create_record(s,'thread',d))
 @app.get('/api/threads/{id}')
 def get_thread(id:str,s=Depends(db,scope='function')):
@@ -242,7 +284,9 @@ def patch_message(id:str,data:MessagePatch,s=Depends(db,scope='function')):
     return record_dict(update_record(s,msg,data))
 @app.get('/api/threads/{id}/context')
 def context_pack(id:str,s=Depends(db,scope='function')):
-    thread=get_record(s,id,'thread');pieces=['# Selected learning context',json.dumps(record_dict(thread),ensure_ascii=False,indent=2)]
+    thread=get_record(s,id,'thread')
+    check_thread_scope(s,thread)
+    pieces=['# Selected learning context',json.dumps(record_dict(thread),ensure_ascii=False,indent=2)]
     if thread.data.get('project_id'):pieces+=['## Project',json.dumps(record_dict(get_record(s,thread.data['project_id'],'project')),ensure_ascii=False,indent=2)]
     for item in thread.data.get('item_ids',[]):
         pieces+=['## Selected source',json.dumps(record_dict(get_record(s,item,'item')),ensure_ascii=False,indent=2)]
@@ -275,16 +319,14 @@ def new_outcome(data:OutcomeInput,s=Depends(db,scope='function')):
     if d.get('artifact_url'):normalized_url(d['artifact_url'])
     return record_dict(create_record(s,'outcome',d))
 @app.get('/api/records')
-def selectable(project_id:str='',s=Depends(db,scope='function')):
-    rows=[]
-    for t in ('item','message','action','outcome'):
-        for r in all_records(s,t):
-            if project_id and r.get('project_id')!=project_id and project_id not in r.get('project_ids',[]):continue
-            r['label']=(r.get('title') or r.get('body') or r.get('description') or 'Untitled record')[:140];rows.append(r)
-    return {'items':rows,'total':len(rows)}
+def selectable(project_id:str='',page:int=1,page_size:int=100,q:str='',s=Depends(db,scope='function')):
+    from app.services.evidence import record_page
+    return record_page(s,project_id,page,page_size,q)
 @app.post('/api/drafts')
 def new_draft(data:DraftInput,s=Depends(db,scope='function')):
+    from app.services.evidence import validate_project_records
     d=data.model_dump();get_record(s,d['project_id'],'project')
+    validate_project_records(s,d['project_id'],d['selected_record_ids'])
     for rid in d['selected_record_ids']:
         if get_record(s,rid).type not in ('item','message','action','outcome'):raise ValueError('Unsupported draft record')
     manual=d['body'] is not None
@@ -346,7 +388,11 @@ def today(s=Depends(db,scope='function')):
         if key in seen:continue
         seen.add(key);r['reason']='Related to your current focus' if set(r.get('project_ids',[]))&focus_ids else 'Connected to a project' if r.get('project_ids') else 'Optional product / idea exploration' if r.get('kind') in ('product','idea') else 'Saved in your library; available when useful'
         candidates.append(r)
-    exploration=next((r for r in candidates if r.get('kind') in ('product','idea') and not set(r.get('project_ids',[]))&focus_ids),None)
+    candidates=planning.rank_unlocked(s,candidates)
+    candidates.sort(key=lambda r:not bool(set(r.get('project_ids',[]))&focus_ids))
+    # Keep the latest unexposed exploration available without reranking an accepted action.
+    free=[r for r in candidates if r.get('kind') in ('product','idea') and not set(r.get('project_ids',[]))&focus_ids]
+    exploration=max(free,key=lambda r:(r['ranking']['features']['novelty'],r['created_at']),default=None)
     candidates=candidates[:3]
     if exploration and exploration not in candidates:
         candidates=candidates[:2]+[exploration]
@@ -368,7 +414,7 @@ def retry_job(id:str,s=Depends(db,scope='function')):
     j=s.get(Job,id)
     if not j:raise HTTPException(404,'Job not found')
     if j.state not in ('failed','retry_wait'):raise ValueError('Only failed or waiting jobs can be retried')
-    if j.kind in ('answer','classify','draft') and settings.llm_mode=='disabled':raise ValueError('AI is disabled; configure Ollama first')
+    if j.kind in ('answer','classify','draft','review') and settings.llm_mode=='disabled':raise ValueError('AI is disabled; configure Ollama first')
     if j.kind=='draft' and get_record(s,j.payload['draft_id'],'draft').data.get('processing_state')=='manual':raise ValueError('This draft has your edits. Create a new draft to generate another version safely')
     j.state='queued';j.attempts=0;j.next_run_at=0;j.error=None;return job_dict(j)
 @app.get('/api/revisions/{record_id}')
@@ -376,8 +422,8 @@ def revisions(record_id:str,s=Depends(db,scope='function')):
     return [{'id':r.id,'revision':r.revision,'data':r.data,'created_at':r.created_at} for r in s.scalars(select(Revision).where(Revision.record_id==record_id).order_by(Revision.revision.desc())).all()]
 @app.get('/api/export')
 def export(format:str='json',s=Depends(db,scope='function')):
-    records=[record_dict(r) for r in s.scalars(select(Record)).all()]
-    payload={'schema_version':'0.2','exported_at':utcnow(),'records':records,'revisions':[{'id':r.id,'record_id':r.record_id,'revision':r.revision,'data':r.data,'created_at':r.created_at} for r in s.scalars(select(Revision))],'receipts':[{c.name:getattr(r,c.name) for c in Receipt.__table__.columns} for r in s.scalars(select(Receipt))],'jobs':[job_dict(j) for j in s.scalars(select(Job))],'note':'Attachments remain in local data directory; use backup for complete file bundle.'}
+    records=[record_dict(r) for r in s.scalars(select(Record).where(Record.type!='capture_token')).all()]
+    payload={'schema_version':'0.2','exported_at':utcnow(),'records':records,'revisions':[{'id':r.id,'record_id':r.record_id,'revision':r.revision,'data':r.data,'created_at':r.created_at} for r in s.scalars(select(Revision))],'receipts':[{c.name:getattr(r,c.name) for c in Receipt.__table__.columns} for r in s.scalars(select(Receipt))],'jobs':[job_dict(j) for j in s.scalars(select(Job))],'note':'Use a PostgreSQL dump for all originals.' if postgres else 'Use a full backup to include original files.'}
     if format=='markdown':body='# Workspace export\n\n'+'\n\n'.join('## '+r['type']+' · '+r['id']+'\n\n'+json.dumps(r,ensure_ascii=False,indent=2) for r in records);ext='md';mime='text/markdown'
     else:body=json.dumps(payload,ensure_ascii=False,indent=2);ext='json';mime='application/json'
     return Response(body,media_type=mime,headers={'Content-Disposition':f'attachment; filename="workspace-export.{ext}"'})
@@ -397,7 +443,6 @@ async def upload_capture(file:UploadFile=File(...),original_text:str=Form(''),or
         filename=Path(file.filename or 'attachment').name
         relative=Path('attachments')/item.id/(sha+Path(filename).suffix.lower())
         path=settings.data_dir/relative;path.parent.mkdir(parents=True,exist_ok=True)
-        from app.services.captures import _immutable_write
-        _immutable_write(path,raw)
+        store_original(s,path,raw)
         create_record(s,'attachment',{'item_id':item.id,'path':str(relative),'filename':filename,'mime':file.content_type or 'application/octet-stream','size':len(raw),'sha256':sha,'processing_state':'saved_unparsed'})
     return record_dict(item)

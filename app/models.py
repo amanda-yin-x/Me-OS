@@ -54,3 +54,9 @@ class Idempotency(Base):
     key: Mapped[str]=mapped_column(String,primary_key=True)
     input_hash: Mapped[str]=mapped_column(String)
     record_id: Mapped[str]=mapped_column(ForeignKey('records.id'))
+
+class FileBlob(Base):
+    """Used on hosted deployments where the web filesystem is ephemeral."""
+    __tablename__ = 'file_blobs'
+    path: Mapped[str] = mapped_column(String, primary_key=True)
+    contents: Mapped[bytes] = mapped_column(nullable=False)

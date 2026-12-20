@@ -1,32 +1,45 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#1e493d"><meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="description" content="A private workspace for questions, small experiments, and what you learn.">
-  <title>Amanda · Career workspace</title>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-title" content="Me-OS">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/static/manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/icon-180.png">
+  <meta name="theme-color" content="#f8f6ef"><meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="description" content="A private workspace for notes, research and small experiments.">
+  <title>Me-OS</title>
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/shore.css">
+  <link rel="stylesheet" href="/static/discover.css">
+  <link rel="stylesheet" href="/static/planning.css">
   <script src="/static/app.js" defer></script>
+  <script src="/static/audio.js" defer></script>
+  <script src="/static/review.js" defer></script>
+  <script src="/static/discover.js" defer></script>
+  <script src="/static/planning.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="app-layout">
-  <aside class="sidebar">
-    <a href="/" class="brand" aria-label="Amanda workspace home"><span class="brand-mark">a<span>·</span></span><span>Amanda<small>CAREER WORKSPACE</small></span></a>
-    <nav aria-label="Main navigation">
-      <a href="/" data-nav="today"><span aria-hidden="true">◉</span> Today</a>
-      <a href="/library" data-nav="library"><span aria-hidden="true">▤</span> Library</a>
-      <a href="/projects" data-nav="projects"><span aria-hidden="true">◇</span> Projects</a>
-    </nav>
-    <div class="sidebar-bottom"><p>A place to make sense<br>of what comes next.</p><a href="/settings" data-nav="settings">Profile & settings</a><span class="local-caption">PRIVATE · ON YOUR MAC</span></div>
-  </aside>
-  <div class="workspace">
-    <header class="topbar"><span id="breadcrumb">Your workspace</span><div class="top-actions"><span id="service-status" class="service-status">Connecting…</span><button type="button" class="primary compact" data-action="capture">＋ Save something</button></div></header>
-    <main id="main" tabindex="-1"><div class="loading" role="status">Opening your workspace…</div></main>
-    <footer>Keep the question. Try something small. Leave a trace.</footer>
+<header class="mast">
+  <a href="/" class="logotype" aria-label="Me-OS home"><img alt="" src="/static/icon.svg" width="37" height="37">Me-OS</a>
+  <nav aria-label="Main navigation">
+    <a href="/" data-nav="today">Today</a>
+    <a href="/library" data-nav="library">Library</a>
+    <a href="/projects" data-nav="projects">Projects</a>
+  </nav>
+  <div class="tools">
+    <button type="button" data-action="capture"><span aria-hidden="true">＋</span> Capture</button>
+    <a href="/settings" data-nav="settings" aria-label="Profile &amp; settings" title="Profile &amp; settings">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 7h9m5 0h4M3 17h4m5 0h9"/><circle cx="14.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/>
+      </svg>
+    </a>
   </div>
-</div>
+</header>
+<main id="main" tabindex="-1"><div class="loading" role="status">Opening…</div></main>
+<footer><a href="/settings" id="service-status">Connecting…</a></footer>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<dialog id="dialog"><div class="dialog-heading"><h2 id="dialog-title"></h2><button class="icon-button" id="dialog-close" type="button" aria-label="Close dialog">×</button></div><div id="dialog-body"></div></dialog>
+<dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-heading"><h2 id="dialog-title"></h2><button class="icon-button" id="dialog-close" type="button" aria-label="Close dialog">×</button></div><div id="dialog-body"></div></dialog>
 </body></html>

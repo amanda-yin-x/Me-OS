@@ -3,6 +3,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Literal
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file='.env', extra='ignore')
+    hosted: bool = False
     database_url: str = 'sqlite:///./data/workspace.db'
     data_dir: Path = Path('data')
     capture_inbox_dir: str = ''
@@ -22,4 +23,10 @@ class Settings(BaseSettings):
     job_max_attempts: int = 3
     job_lease_seconds: int = 300
     worker_poll_seconds: int = 5
+    transcription_engine: Literal['disabled','whisper','whisper_cpp'] = 'disabled'
+    whisper_binary: str = ''
+    whisper_model_path: str = ''
+    ffmpeg_binary: str = ''
+    transcription_timeout: int = 180
+    transcription_max_seconds: int = 180
 settings = Settings()

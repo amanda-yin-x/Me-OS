@@ -1,3 +1,13 @@
+# Current release checkpoint · December 20, 2026
+
+The v0.3 work is local on top of the original checkout. The preexisting coastal UI and native project are preserved. Start with [the release walkthrough and evidence](docs/RELEASE_V03.md), then [hosting](docs/HOSTING.md). The previous checkpoint below describes the November installation.
+
+The local service has 11 successful public sources and 162 visible leads at the measured refresh. Personal saves remain explicit. Local recording transcription is opt-in using a verified multilingual Whisper Base checkpoint stored in ignored data/local-models. Colima and Karakeep were restarted and the failed import succeeded. Daily public refresh is individually opt-in. The live private address remains outside this repository.
+
+Next external steps are release approval, Render and Neon authorization, deployment with a fresh owner password and device verification. Render CLI validation returned 401 and the sign-in attempt expired. The blueprint validated against Render’s public schema. No GitHub publication of these changes or cloud data transfer has occurred. The prior local installation and rollback backup remain available.
+
+---
+
 # Resume checkpoint — 2026-11-26, full access
 
 ## Current state

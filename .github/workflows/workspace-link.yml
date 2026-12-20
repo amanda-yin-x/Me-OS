@@ -1,0 +1,27 @@
+name: Publish optional Me-OS link
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - name: Generate public entry page only
+        env:
+          MEOS_URL: ${{ vars.MEOS_URL }}
+        run: python3 scripts/build_pages_link.py --output entry-page
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: entry-page
+      - id: deployment
+        uses: actions/deploy-pages@v4

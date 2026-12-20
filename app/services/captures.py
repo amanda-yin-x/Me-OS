@@ -236,9 +236,10 @@ def ingest_capture(session, payload, source_transport='api', base_dir=None, raw_
     # Content-addressed envelopes allow equivalent JSON reserialization on retries
     # while preserving the first exact bytes rather than overwriting them.
     raw_path = archive / ('payload-' + _sha(raw_bytes) + '.json')
-    _immutable_write(raw_path, raw_bytes)
+    from app.db import store_original
+    store_original(session, raw_path, raw_bytes)
     for attachment, content, digest in attachments:
-        _immutable_write(archive / 'attachments' / attachment.path, content)
+        store_original(session, archive / 'attachments' / attachment.path, content)
     captured_at = datetime.fromisoformat(capture.created_at.replace('Z', '+00:00')).astimezone(timezone.utc).isoformat()
     item = create_item(session, {
         'original_text': capture.original_text, 'original_url': capture.urls[0] if capture.urls else '',
@@ -329,7 +330,8 @@ def scan_inbox(inbox_dir=None, limit=1000):
                 raw = file.read_bytes()
                 payload = json.loads(raw.decode('utf-8'))
                 with SessionLocal.begin() as session:
-                    session.execute(text('BEGIN IMMEDIATE'))
+                    from app.db import begin_write
+                    begin_write(session)
                     prior = session.scalar(select(Receipt).where(Receipt.capture_id == payload.get('capture_id'))) if isinstance(payload, dict) else None
                     ingest_capture(session, payload, source_transport='inbox', base_dir=file.parent, raw_bytes=raw)
                 report['duplicates' if prior else 'imported'] += 1

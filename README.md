@@ -1,6 +1,14 @@
-# Me-OS · Amanda Career Workspace v0.2
+# Me-OS · Personal workspace
 
 A private Mac-hosted workspace for **save → understand → choose a small attempt → record what happened → optionally share**. FastAPI, Jinja, SQLite/SQLAlchemy/Alembic, a serial durable worker, optional local Ollama and Karakeep. No paid AI fallback, public deployment, automatic posting, infinite feed, or automatically accepted tasks.
+
+## Discover, choose and test
+
+Today can show real leads before you save anything. Open **Library → Discover** for AI safety news, research, the field map, opportunities, startup funding, founder articles, engineering and creative work. Read a source, save it privately, track a deadline or use **Explore idea** to turn it into a project. Initial public refresh is automatic on first use. Daily refresh is opt-in for each source in Settings.
+
+Use **Projects** for deadlines, source-backed decisions, learning units and experiments. **Today** also has a short session planner with a time budget, completion evidence, defer, swap and undo. For quick sharing from LinkedIn or RedNote, open **Settings → Set up one-tap sharing**. The new capabilities are on the website and installed web app. The separate iOS project supports the earlier workflow.
+
+[Walkthrough and verification](docs/RELEASE_V03.md) · [Product spec](docs/PRODUCT_V03.md) · [Technical spec](docs/ARCHITECTURE_V03.md) · [Public sources](docs/PUBLIC_SOURCES.md) · [Quick capture](docs/QUICK_CAPTURE.md) · [Render and Neon hosting](docs/HOSTING.md)
 
 ## First run from a fresh clone
 
@@ -15,7 +23,7 @@ cp -n .env.example .env
 
 Open [the workspace](http://127.0.0.1:8765) and sign in as `amanda` using the password generated in `data/app-password.txt`. The example configuration starts in manual mode. The [technical walkthrough](TECHNICAL_WALKTHROUGH.md) explains the optional services and iPhone setup. Machine-specific paths and service status below describe the original installation. For your own setup, use the path where you cloned Me-OS.
 
-## Original installation and verification
+## Original local installation and verification (v0.2)
 
 The local app was tested at **http://127.0.0.1:8765**. The initial sandbox restrictions were resolved: the real Chrome suite passed seven workflow groups at desktop/mobile widths with zero JavaScript errors; six actual source-retrieval trials passed; and the running Karakeep service passed live import, edit, attachment and duplicate-import checks. Local Ollama trials produced structured outputs with llama3.2, phi3 and qwen2.5:7b. Final prompt-v6 real-source learning, all four generated draft formats, actual draft editor/download checks and independent assistant semantic review passed with documented editorial caveats; see [TEST_REPORT.md](TEST_REPORT.md) and [MORNING_README.md](MORNING_README.md) for the final result. Real iPhone shortcuts, iCloud synchronization, Mac lid-close recovery and private Safari access remain device-dependent and unverified. A desktop mobile viewport is not an iPhone test.
 
@@ -61,11 +69,11 @@ test -f .env || cp .env.example .env
 
 Do not overwrite an existing `.env`. `requirements.lock` pins every installed dependency, including test dependencies. `pyproject.toml` declares direct dependencies; pinned pip requirements are the tested installation path, and no uv lock is supplied. `.env.example` lists configuration. Defaults preserve a usable manual mode with `LLM_MODE=disabled`.
 
-Data lives in `data/`, not iCloud: database, original capture packages, immutable attachments, local auth password, and importer status. Database configuration must be a local SQLite URL. Model files remain in Ollama's existing storage. `.gitignore` excludes runtime data, real exports, backups, credentials, logs, caches and test artifacts.
+Data lives in `data/`, not iCloud: database, original capture packages, immutable attachments, local auth password, and importer status. The local default is a SQLite URL. Hosted mode requires persistent PostgreSQL. Model files remain in Ollama's existing storage. `.gitignore` excludes runtime data, real exports, backups, credentials, logs, caches and test artifacts.
 
 ## Use the product
 
-- **Today:** continue the latest question, one accepted action, up to three distinct saved candidates with reasons. One optional idea/product slot; adjustable focus limit. 5/15/45-minute intent selection has no timer penalties. Weekly reflection is optional.
+- **Today** leads with your accepted action, latest conversation, a saved source or a new question. Choose 5, 20, 30 or 60 minutes or open-ended use. A shorter session offers to resize the action and leaves the saved estimate intact. Up to two additional reading links and an optional weekly review follow.
 - **Library:** save text/URL/files; inspect unchanged original, personal notes, filing instruction, source coverage, saved paragraphs, AI derivatives, attachments, and linked conversations. Search includes FTS5 with Chinese substring fallback. “Just keep it” removes a source from Today suggestions, without deleting it.
 - **Projects:** edit question/why/success/priorities; associate sources across projects; inspect questions/actions/outcomes. Drafts live inside projects and read only checked records.
 - **Learning:** user questions commit before inference; in disabled mode they are saved without fake answers. Paste an external answer with explicit `external_assistant` provenance. Export a context pack manually. Mark understanding checked only with your own basis.
@@ -76,6 +84,8 @@ Data lives in `data/`, not iCloud: database, original capture packages, immutabl
 Optional synthetic examples (never run automatically): `.venv/bin/python scripts/demo.py`. All six labels start `SYNTHETIC`; they are not personal experience or verified sources.
 
 ## iPhone capture and private access
+
+The [iPhone setup guide](ios/README.md) covers both Safari Home Screen installation and the [native SwiftUI project](ios/MeOS.xcodeproj). Both clients use the same Mac-hosted account, SQLite records and attachments. A native build needs Xcode and device signing. The website and Swift client checks use isolated test data. Physical iPhone installation still needs verification.
 
 Follow [shortcuts/README.md](shortcuts/README.md) for precise construction of “存入我的库” and “语音记一笔”, with native Dictionary serialization and matching payloads. Follow [docs/PHONE_SETUP.md](docs/PHONE_SETUP.md) for iCloud path selection, private Tailscale HTTPS, failure recovery and real-device checklist. No installable `.shortcut` file or fake download URL is claimed.
 
@@ -150,7 +160,22 @@ DATABASE_URL=sqlite:////private/tmp/career-restored/workspace.db DATA_DIR=/priva
 
 A restored copy generates a new local app password because secrets are deliberately excluded. For replacing your primary data, stop services, keep an independent verified backup, and point configuration to the verified restored directory; do not delete the existing data. Karakeep's independent volumes and Ollama model blobs are outside this app backup; Karakeep has its own export/backup instructions.
 
-## Verification commands
+## Current verification commands
+
+The application suite uses temporary data. The public discovery and local model checks below require live access to the named services. The PostgreSQL check starts a separate temporary cluster. It requires PostgreSQL command-line tools.
+
+```sh
+.venv/bin/python scripts/quick_capture_check.py
+.venv/bin/python scripts/planning_ui_check.py
+.venv/bin/python scripts/live_discovery_check.py
+.venv/bin/python scripts/discovery_browser_check.py
+.venv/bin/python scripts/live_review_check.py
+# macOS only, with local Whisper, ffmpeg and the selected model already installed
+.venv/bin/python scripts/check_audio_ui.py --model data/local-models/base.pt
+.venv/bin/python scripts/check_hosted.py
+```
+
+## Core verification commands
 
 ```sh
 .venv/bin/python -m pytest -q
@@ -172,4 +197,4 @@ Playwright is installed and the actual browser suite has run successfully with t
 
 On another machine, install the pinned dependencies and provide Chrome with `scripts/ui_check.py --browser /absolute/path/to/chrome`. The suite defaults to `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`; no separate Chromium download is needed on this Mac.
 
-The browser script starts its own temporary DB/server, checks real controls at 1440px and 390px, restarts, and writes screenshots/report under ignored `test-results/ui/`. Seven workflow groups passed with no JavaScript errors. The separate six-source live retrieval set passed, including an abstract-only paper and an intentionally inaccessible URL whose failure preserved the submitted note. It never uses your normal library. Read its result rather than inferring success from a build. See the requirement-to-evidence matrix in [TEST_REPORT.md](TEST_REPORT.md).
+The browser script starts its own temporary database and server, checks seven routes at 320, 390, 768 and 1440 pixels, restarts and writes screenshots and a report under ignored `test-results/ui/`. For authenticated browser and install metadata checks, install the Playwright WebKit test browser with `.venv/bin/python -m playwright install webkit` and run `.venv/bin/python scripts/ui_install_check.py`. The separate macOS Swift client check is `.venv/bin/python scripts/check_swift_client.py`. The separate six-source live retrieval set passed, including an abstract-only paper and an intentionally inaccessible URL whose failure preserved the submitted note. It never uses your normal library. Read its result rather than inferring success from a build. See the requirement-to-evidence matrix in [TEST_REPORT.md](TEST_REPORT.md).

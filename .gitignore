@@ -15,3 +15,12 @@ node_modules/
 test-results/
 .env.*
 !.env.example
+# Machine-specific Neon CLI links and coding agent configuration.
+.neon
+.neon/
+.neon.*
+.neonproject
+.codex/
+.agents/
+.mcp.json
+.render/

@@ -176,8 +176,8 @@ def _save_asset(session, item, content, asset):
     digest = hashlib.sha256(data).hexdigest()
     relative = Path('karakeep-assets') / digest
     path = Path(settings.data_dir) / relative
-    from app.services.captures import _immutable_write
-    _immutable_write(path, data)
+    from app.db import store_original
+    store_original(session, path, data)
     filename = Path(content.get('fileName') or 'karakeep-asset').name
     create_record(session, 'attachment', {'item_id': item.id, 'path': str(relative), 'filename': filename,
         'size': len(data), 'sha256': digest, 'mime': asset['mime'],

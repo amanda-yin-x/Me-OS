@@ -2,7 +2,7 @@
 name = "amanda-career-workspace"
 version = "0.2.0"
 requires-python = ">=3.12,<3.15"
-dependencies = ["fastapi", "uvicorn", "sqlalchemy", "alembic", "jinja2", "httpx", "pydantic-settings", "python-multipart", "beautifulsoup4"]
+dependencies = ["fastapi", "uvicorn", "sqlalchemy", "alembic", "jinja2", "httpx", "pydantic-settings", "python-multipart", "beautifulsoup4", "psycopg[binary]>=3.2,<4"]
 [dependency-groups]
 dev = ["pytest", "playwright"]
 [tool.pytest.ini_options]

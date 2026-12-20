@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" fill="none">
+ <title>Evening passage</title>
+ <defs>
+  <path id="fir" d="M-1 0L-1-10-10-7-5-13-13-10-6-19-11-16-4-25-9-23-4-30-7-29-2-37-5-36 0-51 3-38 2-39 6-31 3-32 8-24 5-25 10-18 5-19 12-12 5-13 12-7 1-10 1 0Z"/>
+  <path id="ridge" d="M0 171l19-7 13 2 18-9 6 1 8-4 18 1 7-3 9 1 7-7 8-2 4-5 8-1 4-3 15 3 15-1 8 3 6-4 7 2 12-7 8 3 9-6 9 2 14-7 9-11 6 4 10-3 5-7 7 3 9-11 8 6 7-1 13 10 18 4 8 6 12-6 11 2 12-5 9 4 16-12 9 4 15-14 9 2 20-18 13 5 7-5 22-9v119H0Z"/>
+  <pattern id="ripples" width="93" height="18" patternUnits="userSpaceOnUse">
+   <path d="M0 1h27l-6 1H0zm41 5h45l-3 1H49zM5 10h10l-6 1H2zm19 4h25l-7 1H20zM69 13l24-1v1z" fill="#f8f6ef" opacity=".84"/>
+  </pattern>
+  <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(31)">
+   <path stroke="#f8f6ef" stroke-width="1" d="M0 0v4" opacity=".38"/>
+  </pattern>
+  <clipPath id="cut"><path d="M2 181C10 111 123 8 290 9c101 1 182 77 188 158l-6 76-16 3-3 7-35 4 2 5-46 2-12 11-52 7-25-1-29 7-88-1 13-5-25-3 3-3-14-2 28-3-4-6-121-20 7-4-32-12 18-7-13-4 47-3-12-9-57-6Z"/></clipPath>
+ </defs>
+ <g clip-path="url(#cut)">
+  <circle cx="178" cy="97" r="48" fill="#df5738"/>
+  <path fill="#f8f6ef" d="M78 86l114-2-36 2 43 2-57 1zM159 109l123-4-28 4-58 2z"/>
+  <use href="#ridge" fill="#acc3c8"/><use href="#ridge" fill="url(#hatch)"/>
+  <path fill="#f8f6ef" d="m263 106 15-8 10 9-11-4-4 5-3-3-11 8zm-24 10 7-3 5 3-6-1-9 6zM354 117l19-3-5 3 9 3-12-2-19 7z"/>
+  <path fill="#7395a7" d="m0 157 35-16 12 1 26-9 22 6 12-2 19 8 33 1 27 10 30-3 11-5 12-1 37-19 14 3 15-1 18 7 17-2 22 5 52-14 67-7v80H0z"/>
+  <path fill="#395d74" d="m2 141 32-10 18 6 5-1 15 5 6-1 18 9 4-1 19 7 14 1 18 9 18 2 7 5 54 8 9 17H0zm209 42 23-5 24-2 22-13 10-1 8-6 14-1 28-13 35-6 20-10 18-1 23-11 42-7v89z"/>
+  <path fill="#b4cace" d="M0 185h480v120H0z"/>
+  <path fill="#769aab" d="M0 192h113l-22 3 172-3-35 4 146 1-62 4 168-2v109H0Z"/>
+  <path fill="url(#ripples)" d="M0 185h480v117H0z"/>
+  <path fill="#f8f6ef" d="M184 185h25l-21 3h-43l36-1zm-3 5h37l-74 2 30-1zm-33 6h51l-18 2 44 1h-69l20-2zm32 7h20l-37 2 61 2h-91l24-2-14-1zm-16 9h40l-13 1 26 2h-58l14-1zm11 9 24-1-8 2 32 1-78 1zm-54 10 57-2 32 2h-49l43 2h-39zm66 9 34 2-50 1-48-1zm-22 12 40-3 30 3z"/>
+  <g fill="#19394b">
+   <path d="M482 85l-13 14-24 19-21 7-26 21-11-1-20 10-24 5-12 13-25 4-17 13-36 7 24 3 60-2 44 3 49-4 52-1z"/>
+   <use href="#fir" transform="translate(433 148) scale(1.32)"/><use href="#fir" transform="translate(460 122) scale(.96)"/><use href="#fir" transform="translate(401 158) scale(.88)"/><use href="#fir" transform="translate(413 151) scale(1.26)"/><use href="#fir" transform="translate(381 163) scale(.83)"/><use href="#fir" transform="translate(368 161) scale(.46)"/><use href="#fir" transform="translate(352 168) scale(.75)"/><use href="#fir" transform="translate(341 169) scale(.46)"/><use href="#fir" transform="translate(330 180) scale(.68)"/><use href="#fir" transform="translate(316 181) scale(.44)"/><use href="#fir" transform="translate(303 189) scale(.5)"/><use href="#fir" transform="translate(285 194) scale(.26)"/>
+   <path d="m292 204 106-3-30 3h-47l16 2zm47 5 103-4-36 4 59 1-81 3 36-3zm-72 10 72-1-15 2h-37zm91 5h76l-89 3zm-18 10 45 2h-78zM29 200l62-1-21 3z"/>
+   <path d="m104 211 4 5 18-1 7-5zM119 179v31h-1z"/>
+  </g>
+  <path fill="#fffef7" d="M116 182v26H99q12-13 17-26m4 5v21h10z"/>
+  <path fill="#19394b" d="M106 219h29l-22 2zM93 224h42l-9 2z"/>
+ </g>
+ <path d="M260 62q7-1 11 4 1-6 9-8m12-13q6-1 9 3 2-5 8-6m-60-6q5 0 7 4 1-5 6-5" stroke="#16394b" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
