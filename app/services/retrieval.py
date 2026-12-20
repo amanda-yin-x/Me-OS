@@ -67,7 +67,7 @@ def retrieve(url):
     # after a cross-host redirect to the same IP.
     with httpx.Client(timeout=20, follow_redirects=False, trust_env=False,
                       limits=httpx.Limits(max_keepalive_connections=0),
-                      headers={'User-Agent': 'CareerWorkspace/0.2 (personal source reader)'}) as client:
+                      headers={'User-Agent': 'CareerWorkspace/0.3 (personal source reader)'}) as client:
         for _ in range(5):
             ip = public_url(url)
             original = urlsplit(url)
